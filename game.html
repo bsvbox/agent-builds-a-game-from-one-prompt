@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Catcher — one prompt, one game</title>
+<style>
+  body { margin: 0; background: #191419; color: #fff; font-family: monospace; text-align: center; }
+  #wrap { max-width: 760px; margin: 0 auto; padding: 24px 12px; }
+  h1 { color: #ff4da6; letter-spacing: 4px; margin: 8px 0 4px; }
+  p { color: #ccc; }
+  canvas { background: #0b1026; border: 3px solid #c41c83; display: block; margin: 12px auto; }
+  #hud { font-size: 20px; color: #ffd34d; }
+  a { color: #ff4da6; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>STAR CATCHER</h1>
+  <p>One prompt. One game. Built by my AI agent for a $100 bounty on <a href="https://make.fun">make.fun</a>.</p>
+  <canvas id="game" width="720" height="480"></canvas>
+  <p id="hud">Score: 0 &middot; Lives: 3 &middot; Time: 30s</p>
+  <p>Move with mouse or arrow keys. Catch the stars, +10 each. Miss one, lose a life.</p>
+  <p>Prompt: "Build me a tiny browser game: catch the falling stars"</p>
+</div>
+<script>
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const hud = document.getElementById('hud');
+let basketX = 310, score = 0, lives = 3, timeLeft = 30;
+let stars = [], running = false, over = false, lastSpawn = 0, lastTick = 0;
+
+function spawnStar() {
+  stars.push({ x: 20 + Math.random() * 680, y: -20, v: 2.2 + Math.random() * 1.8 + (30 - timeLeft) * 0.06 });
+}
+function drawStar(x, y, r) {
+  ctx.fillStyle = '#ffd34d';
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 === 0 ? r : r * 0.45;
+    ctx[i === 0 ? 'moveTo' : 'lineTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath(); ctx.fill();
+}
+function frame(ts) {
+  if (!running) return;
+  const dt = Math.min(50, ts - lastTick); lastTick = ts;
+  ctx.fillStyle = '#0b1026'; ctx.fillRect(0, 0, 720, 480);
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) ctx.fillRect((i * 137) % 720, (i * 89) % 480, 2, 2);
+  if (ts - lastSpawn > 650) { spawnStar(); lastSpawn = ts; }
+  for (const s of stars) { s.y += s.v * dt / 16; drawStar(s.x, s.y, 14); }
+  stars = stars.filter(s => {
+    if (s.y > 480) { lives--; return false; }
+    if (s.y > 420 && Math.abs(s.x - (basketX + 50)) < 55) { score += 10; return false; }
+    return true;
+  });
+  ctx.fillStyle = '#c41c83'; ctx.fillRect(basketX, 440, 100, 22);
+  ctx.fillStyle = '#ff4da6'; ctx.fillRect(basketX, 440, 100, 6);
+  hud.textContent = 'Score: ' + score + ' \u00b7 Lives: ' + lives + ' \u00b7 Time: ' + Math.ceil(timeLeft) + 's';
+  timeLeft -= dt / 1000;
+  if (lives <= 0 || timeLeft <= 0) { endGame(); return; }
+  requestAnimationFrame(frame);
+}
+function endGame() {
+  running = false; over = true;
+  ctx.fillStyle = 'rgba(25,20,25,0.85)'; ctx.fillRect(0, 0, 720, 480);
+  ctx.fillStyle = '#ff4da6'; ctx.font = 'bold 48px monospace'; ctx.textAlign = 'center';
+  ctx.fillText('GAME OVER', 360, 210);
+  ctx.fillStyle = '#fff'; ctx.font = '28px monospace';
+  ctx.fillText('Final score: ' + score, 360, 270);
+  ctx.font = '20px monospace'; ctx.fillText('Click to play again', 360, 320);
+}
+function start() {
+  score = 0; lives = 3; timeLeft = 30; stars = []; over = false; running = true;
+  lastTick = performance.now(); lastSpawn = 0;
+  requestAnimationFrame(frame);
+}
+cv.addEventListener('mousemove', e => {
+  const r = cv.getBoundingClientRect();
+  basketX = Math.max(0, Math.min(620, (e.clientX - r.left) * 720 / r.width - 50));
+});
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') basketX = Math.max(0, basketX - 28);
+  if (e.key === 'ArrowRight') basketX = Math.min(620, basketX + 28);
+  if ((e.key === ' ' || e.key === 'Enter') && !running) start();
+});
+cv.addEventListener('click', () => { if (!running) start(); });
+ctx.fillStyle = '#0b1026'; ctx.fillRect(0, 0, 720, 480);
+ctx.fillStyle = '#ff4da6'; ctx.font = 'bold 36px monospace'; ctx.textAlign = 'center';
+ctx.fillText('STAR CATCHER', 360, 220);
+ctx.fillStyle = '#fff'; ctx.font = '20px monospace';
+ctx.fillText('Click to start', 360, 270);
+</script>
+</body>
+</html>
