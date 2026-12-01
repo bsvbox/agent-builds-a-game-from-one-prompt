@@ -40,6 +40,9 @@ if (typeof post !== 'object' || post === null || !isXPostUrl((post as { url?: un
   process.exit(1);
 }
 
+// The address passed the check, so say which post this entry hands over.
+console.log(`Validated X post: ${(post as { url: string }).url}`);
+
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
   copyFileSync(postPath, join(OUTPUT_DIR, 'POST.json'));
